@@ -59,8 +59,15 @@ try {
   result.packs = await page.evaluate(async () => {
     const packs = [];
     for (const pack of game.packs) {
+      if (pack.metadata.packageName !== game.system.id) continue;
       const docs = await pack.getDocuments();
       if (pack.invalidDocumentIds.size) throw new Error(`Invalid documents: ${pack.collection}`);
+      // Adventure documents live in packs. v14-oneshot-maps exercises adventure.import().
+      if (pack.documentName === "Adventure") {
+        if (!docs.length) throw new Error(`Empty adventure pack: ${pack.collection}`);
+        packs.push({ name: pack.metadata.name, count: docs.length });
+        continue;
+      }
       const collection = pack.documentName === "Actor" ? game.actors : game.items;
       const cls = getDocumentClass(pack.documentName);
       const imported = await cls.createDocuments(docs.map(doc => collection.fromCompendium(doc)));
@@ -76,7 +83,8 @@ try {
     assert.equal(result.packs.find(entry => entry.name === pack.name)?.count, count, pack.name);
   }
   assert.equal(result.packs.find(pack => pack.name === "techniques-breaths").count, 140);
-  console.log("PASS: all 14 compendiums load and import without losing entries");
+  assert.equal(result.packs.length, manifest.packs.length);
+  console.log(`PASS: ${result.packs.length} compendiums loaded, actor and item counts verified`);
 
   result.sheets = await page.evaluate(async () => {
     const sheets = [];
@@ -108,7 +116,7 @@ try {
     for (const actor of actors) await game.system.api.runRestRefresh(actor);
     await actors[0].createEmbeddedDocuments("Item", [
       { name: "QA weapon", type: "weapon", system: { damage: "4", range: 1.5 } },
-      { name: "QA mist", type: "breath", system: { key: "mist", enabled: true, specials: { nuagesTrainants: true } } },
+      { name: "QA mist", type: "breath", system: { key: "mist", masteryGranted: true } },
       { name: "QA form", type: "technique", system: { breathKey: "mist", damage: "3", costE: 2, range: 3 } },
       { name: "QA bandage", type: "medical", system: { healing: "3" } },
     ]);
@@ -141,8 +149,8 @@ try {
     const attacker = game.actors.get(attackerId);
     const target = game.actors.get(defenderId).getActiveTokens()[0];
     target.setTarget(true, { releaseOthers: true });
-    await game.system.api.useTechnique(attacker, attacker.items.getName("QA form"), { controlledToken: attacker.getActiveTokens()[0] });
-    return game.messages.contents.at(-1).id;
+    const card = await game.system.api.useTechnique(attacker, attacker.items.getName("QA form"), { controlledToken: attacker.getActiveTokens()[0] });
+    return card.id;
   }, actors);
   assert.equal(await page.evaluate(id => game.actors.get(id).system.resources.e.value, actors[0]), 18);
   await page.reload(); await ready(); await page.waitForFunction(() => canvas.ready);

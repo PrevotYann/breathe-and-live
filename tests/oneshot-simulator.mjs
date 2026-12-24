@@ -5,7 +5,7 @@ import { NS, fire, gm, documents, chatMessages, setProperty } from "./foundry-mo
 import { rollBasicAttack, runRecoveryBreath, runDemonHeal, useMedicalItem, setConditionState,
   runReloadWeapon } from "../module/rules/action-engine.mjs";
 import { spendCombatAction } from "../module/rules/combat-actions.mjs";
-import { getTechniqueChargeState, isTechniqueChargeReady } from "../module/rules/technique-utils.mjs";
+import { getTechniqueCooldown, getTechniqueChargeState, isTechniqueChargeReady } from "../module/rules/technique-utils.mjs";
 import { executeCardRequest, enqueueCardAction } from "../module/chat/persistent-cards.mjs";
 import { useTechnique } from "../module/chat/use-technique.mjs";
 
@@ -115,7 +115,8 @@ const expectedDamage = (formula, actor) => {
 };
 
 class Encounter {
-  constructor({ pcs, demons, options = {}, log = false }) {
+  constructor({ pcs, demons, reinforcement = null, options = {}, log = false }) {
+    this.reinforcement = reinforcement;
     this.pcs = pcs; this.demons = demons; this.options = options; this.log = log;
     this.stats = { rounds: 0, demonHeals: 0, pcDodges: 0, demonDodges: 0, breathHits: 0, breathDodged: 0, damageToDemons: 0, damageToPcs: 0,
       freedFromPrison: 0, kansuke: false, events: [] };
@@ -145,6 +146,15 @@ class Encounter {
     combat.turn = (combat.turn + 1) % combat.turns.length;
     const change = { turn: combat.turn };
     if (combat.turn === 0) change.round = ++combat.round;
+    // The GM guide returns the escaped prowler in round two, never as a round-one target.
+    if (change.round === 2 && this.reinforcement) {
+      const actor = this.reinforcement;
+      this.demons.push(actor);
+      game.actors.contents.push(actor);
+      canvas.tokens.placeables.push(actor.getActiveTokens()[0]);
+      combat.turns.push({ id: `c${combat.turns.length}`, actor });
+      this.note(`${actor.name} arrive`);
+    }
     combat.combatant = combat.turns[combat.turn];
     await fire("updateCombat", combat, change, {}, gm.id);
   }
@@ -237,6 +247,7 @@ class Encounter {
     const charge = await getTechniqueChargeState(pc);
     const charged = charge && isTechniqueChargeReady(charge) ? pc.items.get(charge.itemId) : null;
     const forms = pc.items.filter(item => item.type === "technique" && String(item.system.damage || "").trim())
+      .filter(item => getTechniqueCooldown(pc, item) <= game.combat.round)
       .filter(item => Number(item.system.costE || 0) <= pc.system.resources.e.value)
       .filter(item => !(this.options.noCharge && Number(item.system.automation?.chargeTurns || 0) > 0))
       .sort((a, b) => expectedDamage(b.system.damage, pc) - expectedDamage(a.system.damage, pc));
@@ -362,7 +373,7 @@ class Encounter {
         const survivor = this.livingDemons()[0];
         if (hp(survivor) > 0) { this.fled.add(survivor); this.note(`${survivor.name} fuit`); }
       }
-      if (this.over()) break;
+      if (this.over() || (game.combat.round === maxRounds && game.combat.turn === game.combat.turns.length - 1)) break;
       await this.advance();
     }
     this.stats.rounds = game.combat.round;
@@ -434,9 +445,9 @@ export async function simulateOneShot(seedValue, options = {}) {
   await shortRest(pcs);
   const boss = makeActor(IDS.tomoshibi, { patch: statPatch(options.boss) });
   await fillResources(boss);
-  const demons3 = [boss];
-  if (options.act3?.reinforcement) { const prowler = makeActor(IDS.prowler, { suffix: "c", name: "Rôdeur (renfort)", patch: statPatch(options.prowler) }); await fillResources(prowler); demons3.push(prowler); }
-  const act3 = new Encounter({ pcs, demons: demons3, options: { fleeOnLoss: false, ...(options.act3 ?? {}) }, log: options.log });
+  let reinforcement;
+  if (options.act3?.reinforcement) { const prowler = makeActor(IDS.prowler, { suffix: "c", name: "Rôdeur (renfort)", patch: statPatch(options.prowler) }); await fillResources(prowler); reinforcement = prowler; }
+  const act3 = new Encounter({ pcs, demons: [boss], reinforcement, options: { fleeOnLoss: false, ...(options.act3 ?? {}) }, log: options.log });
   const act3Result = await act3.run();
   return { act2: act2Result, act2Stats: act2.stats, act2Pcs, act3: act3Result, act3Stats: act3.stats,
     act3Pcs: pcs.map(pc => ({ name: pc.name, hp: hp(pc), rp: rp(pc), e: pc.system.resources.e?.value })), bossHp: hp(boss) };

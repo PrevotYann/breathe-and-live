@@ -159,3 +159,43 @@ test("the 0.9.0 migration drops legacy charges and cooldowns that carry no comba
   assert.equal(kenta.getFlag(NS, "techniqueCooldowns"), undefined);
   assert.ok(fighter.getFlag(NS, "techniqueCharge"), "a charge in a running fight is left alone");
 });
+
+test("a charged Hotaru form survives failed payment and clears when released", async () => {
+  const { encounter, pcs: [kenta], demons: [enemy] } = await fight([IDS.kenta], [IDS.prowler]);
+  const thunder = kenta.items.find(item => item.name === "Coup de tonnerre et éclair");
+  while (game.combat.combatant.actor !== kenta) await encounter.advance();
+  await startTechniqueCharge(kenta, thunder, 1);
+  await encounter.advance();
+  await encounter.advance();
+  game.user.targets = new Set([enemy.getActiveTokens()[0]]);
+  const release = () => useTechnique(kenta, thunder, { controlledToken: kenta.getActiveTokens()[0] });
+  await kenta.update({ "system.combat.actionEconomy.remainingActions": 0 });
+  await release();
+  assert.equal((await getTechniqueChargeState(kenta))?.itemId, thunder.id);
+  await kenta.update({ "system.combat.actionEconomy.remainingActions": 1 });
+  await release();
+  assert.equal(await getTechniqueChargeState(kenta), null);
+  assert.equal(kenta.system.combat.actionEconomy.remainingActions, 0);
+});
+
+test("the escaped prowler enters the workshop in round two", async () => {
+  const result = await simulateOneShot(7919, { act3: { reinforcement: true }, log: true });
+  const events = result.act3Stats.events.filter(line => line.includes("(renfort)"));
+  assert.equal(events[0], "R2 Rôdeur (renfort) arrive");
+  assert.ok(events.some(line => line.includes("[Rôdeur (renfort)]")));
+});
+
+test("summons trigger cooldown on payment even without a damage card", async () => {
+  const { encounter, demons: [boss] } = await fight([IDS.kenta], [IDS.tomoshibi]);
+  while (game.combat.combatant.actor !== boss) await encounter.advance();
+  const art = boss.items.find(item => item.name.includes("Feu follet"));
+  art.system.automation = { summonFormula: "1d4", cooldownTurns: 1 };
+  const cast = () => useTechnique(boss, art, { controlledToken: boss.getActiveTokens()[0] });
+  await cast();
+  assert.equal(getTechniqueCooldown(boss, art), game.combat.round + 2);
+  const remaining = boss.system.combat.actionEconomy.remainingActions;
+  const blood = boss.system.resources.bdp.value;
+  await cast();
+  assert.equal(boss.system.combat.actionEconomy.remainingActions, remaining);
+  assert.equal(boss.system.resources.bdp.value, blood);
+});

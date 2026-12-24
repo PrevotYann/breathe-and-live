@@ -258,6 +258,11 @@ function isDemonLike(actor) {
   return ["demon", "npcdemon"].includes(String(actor?.type || "").toLowerCase());
 }
 
+export function formEnduranceCost(item, breaths) {
+  const base = Number(item.system?.costE);
+  return Number.isFinite(base) && base > 0 ? base / (breaths.sun?.specials?.elu ? 2 : 1) : 0;
+}
+
 export async function applyPreHit(attacker, targetToken, item, ctx = {}) {
   const breaths = getActiveBreaths(attacker);
   const itemBreathKey = item.system?.breathKey || normalizeBreathName(item.system?.breath);
@@ -266,7 +271,7 @@ export async function applyPreHit(attacker, targetToken, item, ctx = {}) {
   const notes = [];
 
   const baseCost = Number(item.system?.costE ?? 0) || 0;
-  let cost = baseCost;
+  const cost = formEnduranceCost(item, breaths);
   let damageExpr = buildFormulaWithActorStats(item.system?.damage || "1d8", attacker, ctx);
   let damageMultiplier = 1;
   const breathFormBonus =
@@ -309,14 +314,7 @@ export async function applyPreHit(attacker, targetToken, item, ctx = {}) {
     notes.push("La cible ne peut pas reagir a cette technique");
   }
 
-  if (breaths.sun?.enabled && breaths.sun?.specials?.elu) {
-    if (baseCost > 0) {
-      cost = baseCost / 2;
-      notes.push("Soleil - Elu : cout divise par 2");
-    }
-  }
-
-  cost = Math.max(0, Number.isFinite(cost) ? cost : 0);
+  if (cost < baseCost) notes.push("Soleil - Élu : coût divisé par 2");
 
   if (itemBreathKey === "thunder" && breaths.thunder?.enabled && breaths.thunder.specials?.vitesseLumiere) {
     ui.canDash = true;

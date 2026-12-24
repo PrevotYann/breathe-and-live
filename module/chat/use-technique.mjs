@@ -272,6 +272,10 @@ async function spendTechniqueUtilityCosts(actor, item, enduranceCost = item.syst
   if (Number(item.system?.costRp) > 0 && getConditionActionRestriction(actor, "rp").blocked) return null;
   const notes = await spendCombatAction(actor, { reaction: item.system?.activation === "reaction", costs });
   if (!notes) return null;
+  const charge = await getTechniqueChargeState(actor);
+  if (charge?.itemId === item.id && isTechniqueChargeReady(charge)) await clearTechniqueCharge(actor);
+  const cooldown = Number(item.system?.automation?.cooldownTurns);
+  if (cooldown > 0) await setTechniqueCooldown(actor, item, cooldown);
   if (spirit) await actor.setFlag(SYSTEM_ID, "spiritUseCombat", game.combat.id);
   await consumeTechniqueUse(actor, item);
   const continuousRegeneration = /regeneration continue/.test(itemRuleText(item));
@@ -914,15 +918,13 @@ async function executeTechnique(attacker, item, { controlledToken = null } = {})
     return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: attacker }), content: `<strong>${item.name}</strong><p>${item.system.description || item.system.usageNote || "Passif : consulter la fiche."}</p>` });
   }
 
-  if (attacker.getFlag(SYSTEM_ID, "mustRest")) {
-    return ui.notifications.warn(
-      `${attacker.name} est a 0E : il doit se reposer ce round avant d'attaquer.`
-    );
-  }
-
   const restriction = getConditionActionRestriction(attacker, "technique");
   if (restriction.blocked) {
     return ui.notifications.warn(`${attacker.name} ne peut pas utiliser cette technique. ${restriction.reason}`);
+  }
+  const cooldownRound = getTechniqueCooldown(attacker, item);
+  if (game.combat?.round < cooldownRound) {
+    return ui.notifications.warn(`${item.name} est encore en recharge jusqu'au round ${cooldownRound}.`);
   }
   if (!checkTechniqueUses(attacker, item)) return;
   if (Number(item.system?.costRp) > 0 && getConditionActionRestriction(attacker, "rp").blocked) return;
@@ -951,14 +953,8 @@ async function executeTechnique(attacker, item, { controlledToken = null } = {})
 
   const automation = item.system?.automation || {};
   const chargeTurns = Number(automation.chargeTurns ?? item.system?.flags?.charge ?? 0) || 0;
-  const cooldownRound = getTechniqueCooldown(attacker, item);
   if (chargeTurns > 0 && !game.combat) {
     return ui.notifications.warn("Les techniques a temps de charge necessitent un combat actif.");
-  }
-  if (cooldownRound && game.combat && Number(game.combat.round) < cooldownRound) {
-    return ui.notifications.warn(
-      `${item.name} est encore en recharge jusqu'au round ${cooldownRound}.`
-    );
   }
 
   const chargeState = await getTechniqueChargeState(attacker);
@@ -980,9 +976,6 @@ async function executeTechnique(attacker, item, { controlledToken = null } = {})
     return ui.notifications.warn(
       `${item.name} n'est pas encore pret. Round requis: ${chargeState.readyRound}.`
     );
-  }
-  if (chargeState?.itemId === item.id && isTechniqueChargeReady(chargeState)) {
-    await clearTechniqueCharge(attacker);
   }
 
   const mode = await promptTechniqueMode(item);
@@ -1222,9 +1215,6 @@ async function executeTechnique(attacker, item, { controlledToken = null } = {})
     `,
   });
 
-  if (Number(automation.cooldownTurns ?? 0) > 0) {
-    await setTechniqueCooldown(attacker, item, Number(automation.cooldownTurns));
-  }
   return chatMessage;
 }
 

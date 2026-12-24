@@ -48,13 +48,23 @@
       <span class="eyebrow bl-class-seal">{{classLabel}}{{#if system.class.subclass}} · {{system.class.subclass}}{{/if}}{{#unless isNpc}} · Niv. {{system.class.level}}{{/unless}}</span>
       {{#if supplement1934Active}}<span class="eyebrow">Supplément 1934{{#unless supplement1934Global}} (fiche){{/unless}}</span>{{/if}}
       <span class="sheet-badge-row" aria-label="Ressources">
-        <span class="sheet-badge hp">PV {{system.resources.hp.value}}/{{system.resources.hp.max}}</span>
-        {{#if showEndurance}}<span class="sheet-badge endurance">E {{system.resources.e.value}}/{{system.resources.e.max}}</span>{{/if}}
-        <span class="sheet-badge rp">RP {{system.resources.rp.value}}/{{system.resources.rp.max}}</span>
-        {{#if showBdp}}<span class="sheet-badge bdp">BDP {{system.resources.bdp.value}}/{{system.resources.bdp.max}}</span>{{/if}}
+        <span class="sheet-badge hp" style="--pct: {{meters.hp}}%">PV {{system.resources.hp.value}}/{{system.resources.hp.max}}</span>
+        {{#if showEndurance}}<span class="sheet-badge endurance" style="--pct: {{meters.e}}%">E {{system.resources.e.value}}/{{system.resources.e.max}}</span>{{/if}}
+        <span class="sheet-badge rp" style="--pct: {{meters.rp}}%">RP {{system.resources.rp.value}}/{{system.resources.rp.max}}</span>
+        {{#if showBdp}}<span class="sheet-badge bdp" style="--pct: {{meters.bdp}}%">BDP {{system.resources.bdp.value}}/{{system.resources.bdp.max}}</span>{{/if}}
         <span class="sheet-badge ca">CA {{system.resources.ca}}</span>
       </span>
     </div>
   </div>
   <div class="bl-wordmark" aria-hidden="true">Breathe<small>and</small>Live</div>
+  <div class="bl-turn-bar" role="status" hidden>
+    <strong data-turn></strong>
+    <span><i class="fas fa-bolt" aria-hidden="true"></i> <b data-actions></b> <span data-action-label></span></span>
+    <span><i class="fas fa-shoe-prints" aria-hidden="true"></i> {{system.combat.actionEconomy.effectiveMovementMeters}} m</span>
+    <span data-warning></span>
+    {{#if canEdit}}
+      <button type="button" class="bl-action-basic-attack"><i class="fas fa-khanda" aria-hidden="true"></i> Attaquer</button>
+      {{#if showEndurance}}<button type="button" class="bl-action-recovery"><i class="fas fa-wind" aria-hidden="true"></i> Récupérer</button>{{/if}}
+    {{/if}}
+  </div>
 </header>

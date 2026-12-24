@@ -561,7 +561,7 @@ function belongsToCurrentCombat(state) {
   return !state?.combatId || state.combatId === (game.combat?.id ?? "");
 }
 
-export async function getTechniqueChargeState(actor) {
+export function getTechniqueChargeState(actor) {
   const state = actor?.getFlag(SYSTEM_ID, "techniqueCharge") || null;
   return state && belongsToCurrentCombat(state) ? state : null;
 }

@@ -1306,7 +1306,6 @@ export async function rollBasicAttack(
 ) {
   if (!actor) return null;
   if (item && !(await ensureRuleApproval(item))) return null;
-  if (actor.getFlag(SYSTEM_ID, "mustRest")) { ui.notifications.warn("À 0 Endurance, utilisez le Souffle de récupération avant d'attaquer."); return null; }
   const actionRestriction = getConditionActionRestriction(actor, "basicAttack");
   if (actionRestriction.blocked) {
     ui.notifications.warn(`${actor.name} ne peut pas attaquer. ${actionRestriction.reason}`);
@@ -1933,7 +1932,7 @@ export async function runDemonSharedAction(actor, key) {
 }
 
 export async function runRecoveryBreath(actor) {
-  if (!actor) return null;
+  if (!(actor?.system?.resources?.e?.max > 0)) return null;
   if (actor.system?.states?.tcbActive) {
     ui.notifications.warn("Le Souffle de recuperation est interdit pendant le TCB actif.");
     await ChatMessage.create({
@@ -1949,13 +1948,14 @@ export async function runRecoveryBreath(actor) {
   const amount = toNumber(roll.total, 0) * multiplier;
   const eMax = toNumber(actor.system?.resources?.e?.max, 0);
   const eValue = toNumber(actor.system?.resources?.e?.value, 0);
-  const next = clamp(eValue + amount, 0, eMax);
+  const next = clamp(eValue + amount, 0, eMax + toNumber(actor.system.resources.e.temporary, 0));
+  const recovered = next - eValue;
 
   const update = {
     "system.resources.e.value": next,
     [`flags.${SYSTEM_ID}.mustRest`]: false,
-    [`flags.${SYSTEM_ID}.zeroStreakByCombat.${game.combat?.id}`]: 0,
   };
+  if (inCombat(actor)) update[`flags.${SYSTEM_ID}.zeroStreakByCombat.${game.combat.id}`] = 0;
 
   const stoppedBleeding = !!(actor.system?.states?.tcbPermanent && getCondition(actor, "bleed")?.active);
   if (stoppedBleeding) {
@@ -1968,10 +1968,10 @@ export async function runRecoveryBreath(actor) {
 
   await ChatMessage.create({
     speaker: actorSpeaker(actor),
-    content: `<em>${actor.name} utilise le Souffle de recuperation et regagne ${amount} E (${eValue} -> ${next}).${stoppedBleeding ? " Le saignement est stoppe par le TCB Constant." : ""}</em>`,
+    content: `<em>${actor.name} utilise le Souffle de récupération et regagne ${recovered} E (${eValue} → ${next}).${stoppedBleeding ? " Le saignement est stoppé par le TCB Constant." : ""}</em>`,
   });
 
-  return amount;
+  return recovered;
 }
 
 export async function runSprint(actor) {
@@ -2868,7 +2868,10 @@ export function registerActionHooks() {
     const updates = [];
     // Round-based state must not leak into the next fight (charges, cooldowns, 0 E lockout).
     for (const actor of combatActors(combat)) {
-      for (const key of ["techniqueCharge", "techniqueCooldowns", "mustRest", "damageTakenByRound"]) {
+      if (actor.system?.combat?.actionEconomy?.waiting) {
+        await actor.update({ "system.combat.actionEconomy.waiting": false, "system.combat.actionEconomy.remainingActions": 0 });
+      }
+      for (const key of ["techniqueCharge", "techniqueCooldowns", "mustRest", "mustRestAnnouncedAt", "zeroStreakByCombat", "damageTakenByRound"]) {
         if (actor.getFlag?.(SYSTEM_ID, key) !== undefined) await actor.unsetFlag(SYSTEM_ID, key);
       }
     }

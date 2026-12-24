@@ -13,7 +13,7 @@
       <div class="name"><img src="{{it.img}}" alt="" /><a class="item-edit">{{it.name}}</a></div>
       <div>{{#if it.system.breathDisplay}}{{it.system.breathDisplay}}{{else}}{{it.type}}{{/if}}{{#if it.blMissingBreath}} <small>(souffle manquant)</small>{{/if}}</div>
       <div>{{#if it.system.form}}{{it.system.form}}{{else}}—{{/if}}</div>
-      <div>{{it.blCost}}</div>
+      <div>{{it.blCost}}<small class="bl-timing"></small></div>
       <div>{{#if it.system.damage}}{{it.system.damage}}{{else}}—{{/if}}</div>
       <div class="controls">
         {{#if it.blUsable}}<a class="item-control item-chat" title="Utiliser"><i class="fas fa-burst"></i></a>{{/if}}

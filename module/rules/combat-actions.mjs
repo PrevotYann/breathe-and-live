@@ -6,7 +6,10 @@ export function inCombat(actor) {
 }
 
 export function canWaitForAction(actor) {
-  if (!inCombat(actor)) return true;
+  if (!inCombat(actor)) {
+    ui.notifications.warn("Attendre permet de conserver une action en combat.");
+    return false;
+  }
   const current = game.combat.combatant?.actor;
   if ((current !== actor && current?.uuid !== actor.uuid) || !(actor.system?.combat?.actionEconomy?.remainingActions > 0)) {
     ui.notifications.warn("Attendre nécessite votre tour et une action disponible.");

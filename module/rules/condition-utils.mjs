@@ -78,7 +78,18 @@ export function getConditionAutomationSummary(source) {
   };
 }
 
+// p.5: spending the last point can happen before the next turn-start hook.
+export function needsRecovery(actor) {
+  const endurance = actor.system?.resources?.e;
+  return !["demon", "npcDemon", "companion"].includes(actor.type)
+    && endurance?.max > 0 && endurance.value <= 0;
+}
+
 export function getConditionActionRestriction(actor, kind = "action") {
+  if ((kind === "basicAttack" || kind === "technique") && needsRecovery(actor)) {
+    return { blocked: true, reason: "À 0 E, utilisez le Souffle de récupération avant d’attaquer." };
+  }
+  if (actor.statuses?.has?.("unconscious")) return { blocked: true, reason: "Personnage inconscient." };
   const summary = getConditionAutomationSummary(actor);
   const actionKinds = new Set(["action", "basicAttack", "technique", "wait"]);
   const movementKinds = new Set(["movement", "sprint"]);

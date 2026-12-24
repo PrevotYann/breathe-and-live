@@ -66,17 +66,18 @@ export const RULES_FOR_PLAYERS = `
 <tr><td><strong>PV</strong></td><td>Votre santé. À 0, vous êtes hors combat.</td></tr>
 <tr><td><strong>CA</strong></td><td>Votre défense. Une attaque normale vous touche si son jet atteint votre CA.</td></tr>
 <tr><td><strong>Endurance (E)</strong></td><td>Le « carburant » de vos formes de Souffle. À 0, vous devez reprendre votre souffle un tour.</td></tr>
-<tr><td><strong>Points de réaction (PR)</strong></td><td>Vos réflexes. Dépensez-en à tout moment, même pendant le tour d'un autre. Ils ne reviennent qu'avec le repos : gardez-les pour les grosses attaques !</td></tr>
+<tr><td><strong>Points de réaction (PR)</strong></td><td>Vos réflexes. Dépensez-en à tout moment, même pendant le tour d'un autre. La fiche les affiche sous le sigle <strong>RP</strong>. Il faut <strong>8 heures de repos</strong> pour les récupérer. Gardez-en pour les attaques dangereuses !</td></tr>
 <tr><td><strong>BDP</strong> (Tamaki seulement)</td><td>Le sang démoniaque, gagné en mangeant de la chair de démon. Sert à se soigner.</td></tr>
 </table>
 <h2>Votre tour en combat</h2>
+<p>Quand le bandeau indique <strong>Votre tour</strong>, vérifiez vos actions restantes et votre déplacement. Ciblez un ennemi sur la carte, puis cliquez sur <strong>Attaquer</strong> ou sur l’éclat à côté d’une technique. Si vous voyez « Recharge · R3 », attendez le troisième round.</p>
 <ol>
 <li><strong>Bougez</strong> (jusqu'à 9 m), avant ou après votre action.</li>
 <li><strong>Faites une action</strong> :
 <ul>
-<li><strong>Forme de Souffle</strong> : coûte de l'Endurance et <strong>touche automatiquement</strong>. Seule défense : l'ennemi dépense un PR pour esquiver. C'est votre meilleure arme.</li>
-<li><strong>Attaque normale</strong> : gratuite, mais il faut toucher la CA de l'ennemi.</li>
-<li><strong>Souffle de récupération</strong> : vous regagnez 1d8 d'Endurance.</li>
+<li><strong>Forme de Souffle</strong> : coûte de l'Endurance et <strong>touche automatiquement</strong>. Si la forme autorise l’esquive, l’ennemi peut dépenser un PR pour l’éviter.</li>
+<li><strong>Attaque normale</strong> : coûte une action, sans dépense d’Endurance. Le jet doit atteindre la CA de l’ennemi.</li>
+<li><strong>Souffle de récupération</strong> : cliquez sur <strong>Récupérer</strong> pour regagner 1d8 d’Endurance au rang de départ. À 0 E, vous devez récupérer avant d’attaquer.</li>
 <li><strong>Utiliser un objet</strong> : bandage, trousse de soins...</li>
 <li><strong>Libérer quelqu'un</strong> : couper un cocon ou une lanterne-prison au contact.</li>
 </ul></li>
@@ -84,8 +85,8 @@ export const RULES_FOR_PLAYERS = `
 </ol>
 <h2>Quand on vous attaque</h2>
 <ul>
-<li><strong>Esquiver (1 PR)</strong> : l'attaque vous rate, automatiquement.</li>
-<li><strong>Éviter (gratuit)</strong> : jet de Finesse contre le jet d'attaque. Si vous ratez, vous ne pouvez plus dépenser de PR contre cette attaque. Risqué !</li>
+<li><strong>Esquiver (1 PR)</strong> : si la carte propose cette réaction, vous évitez automatiquement l’attaque.</li>
+<li><strong>Éviter (gratuit)</strong> : votre jet de Finesse doit dépasser le jet d’attaque. Cette option exige un jet d’attaque adverse. Si vous ratez, vous ne pouvez plus dépenser de PR contre cette attaque. Risqué !</li>
 </ul>
 <h2>Tuer un démon</h2>
 <p>Un démon se régénère. Pour le tuer, il faut lui <strong>trancher la tête avec une lame Nichirin</strong> (ou l'exposer au soleil). Quand il est bien affaibli, attaquez en visant la <strong>tête</strong>.</p>

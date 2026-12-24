@@ -23,6 +23,7 @@ import {
   SLAYER_RANKS,
   SYSTEM_ID,
 } from "./config/rule-data.mjs";
+import { updateCombatBar } from "./sheets/combat-bar.mjs";
 import { BLSlayerSheet } from "./sheets/actor-slayer-sheet.mjs";
 import { BLTechniqueSheet } from "./item/sheets/technique-sheet.mjs";
 import { BLWeaponSheet } from "./item/sheets/weapon-sheet.mjs";
@@ -425,6 +426,15 @@ Hooks.once("init", async () => {
     },
   });
   registerMigrationSetting();
+
+  // Turn changes don't necessarily update either actor. Preserve unsaved sheet fields.
+  for (const event of ["updateCombat", "deleteCombat", "createCombatant", "deleteCombatant"]) {
+    Hooks.on(event, () => {
+      for (const app of Object.values(ui.windows ?? {})) {
+        if (app instanceof BLSlayerSheet) updateCombatBar(app.actor, app.element?.[0]);
+      }
+    });
+  }
 
   foundry.applications.apps.DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, BLSlayerSheet, {
     types: ["slayer", "demonist", "demon", "npc", "npcHuman", "npcDemon", "companion"],
@@ -951,7 +961,7 @@ registerCombatAutomation(40, async (combat, changed, options, userId) => {
 
   const combatant = combat.combatant;
   const actor = combatant?.actor;
-  if (!actor || ["demon", "npcDemon"].includes(String(actor.type).toLowerCase())) return;
+  if (!actor || ["demon", "npcDemon", "companion"].includes(actor.type)) return;
   if (!FU.hasProperty(actor, "system.resources.e.value")) return;
 
   const eValue = toNumber(FU.getProperty(actor, "system.resources.e.value"), 0);
@@ -983,7 +993,7 @@ registerCombatAutomation(40, async (combat, changed, options, userId) => {
   await actor.update({ [streakPath]: streak });
   // p.5: forced recovery on the first turn at 0 E; unconscious only after two full rounds
   // without a Recovery Breath (turn starts N+1 and N+2 missed -> knocked out at N+3).
-  if (streak >= 3) {
+  if (streak === 3) {
     await blSetUnconscious(actor, combatant);
   }
 });

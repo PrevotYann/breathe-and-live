@@ -270,3 +270,47 @@ test("Demonist healing ability uses the same wound cap and resource-safe healing
   await useTechnique(shooter, shooter.items.find(i => i.name === "Soin demoniaque"), { controlledToken: shooter.getActiveTokens()[0] });
   assert.equal(shooter.system.resources.hp.value, hp);
 });
+
+test("recovery preserves temporary endurance, reports the actual gain and skips demons", async () => {
+  const [actor,,, demon] = team;
+  game.combat = null;
+  const max = actor.system.resources.e.max;
+  await actor.update({ "system.resources.e.temporary": 5, "system.resources.e.value": max + 4 });
+  assert.equal(await runRecoveryBreath(actor), 1);
+  assert.equal(actor.system.resources.e.value, max + 5);
+  assert.match(chatMessages.at(-1).content, /regagne 1 E/);
+  assert.equal(actor.getFlag(NS, "zeroStreakByCombat")?.undefined, undefined);
+  assert.equal(await runRecoveryBreath(demon), null);
+});
+
+test("zero endurance immediately blocks attacks, including between turn hooks", async () => {
+  const [actor,,, demon] = team;
+  const attack = () => rollBasicAttack(actor, { item: actor.items.find(i => i.type === "weapon"),
+    targetToken: demon.getActiveTokens()[0], targetLimb: "", attackMode: "force", forceAutoHit: true });
+  const actions = actor.system.combat.actionEconomy.remainingActions;
+  await actor.update({ "system.resources.e.value": 0 });
+  assert.equal(await attack(), null);
+  assert.equal(actor.system.combat.actionEconomy.remainingActions, actions);
+  await actor.setFlag(NS, "mustRest", true);
+  await actor.update({ "system.resources.e.value": 1 });
+  assert.ok(await attack(), "restored endurance takes precedence over a stale flag");
+});
+
+test("unconscious actors cannot spend an action to sprint or recover", async () => {
+  const [actor] = team;
+  actor.statuses = new Set(["unconscious"]);
+  const actions = actor.system.combat.actionEconomy.remainingActions;
+  assert.equal(await runSprint(actor), null);
+  assert.equal(await runRecoveryBreath(actor), null);
+  assert.equal(actor.system.combat.actionEconomy.remainingActions, actions);
+});
+
+test("waiting cannot store actions between encounters", async () => {
+  const [actor] = team;
+  assert.equal(await runWait(actor), true);
+  await fire("deleteCombat", game.combat, {}, gm.id);
+  game.combat = null;
+  assert.equal(actor.system.combat.actionEconomy.waiting, false);
+  assert.equal(actor.system.combat.actionEconomy.remainingActions, 0);
+  assert.equal(await runWait(actor), null);
+});

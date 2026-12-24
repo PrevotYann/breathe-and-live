@@ -6,7 +6,7 @@
       {{#each itemsTechUsable as |it|}}
         <li class="item technique-row" data-item-id="{{it.id}}">
           <a class="item-edit bl-tech-name" title="{{it.system.breathDisplay}}">{{#if it.system.form}}<em>{{it.system.form}}</em>{{/if}}{{it.name}}{{#if it.blMissingBreath}} <small>(souffle manquant)</small>{{/if}}</a>
-          <span class="bl-tech-cost">{{it.blCost}}</span>
+          <span class="bl-tech-cost">{{it.blCost}}<small class="bl-timing"></small></span>
           <span class="bl-tech-damage">{{#if it.system.damage}}{{it.system.damage}}{{else}}—{{/if}}</span>
           <span class="controls">{{#if it.blUsable}}<a class="item-control item-chat" title="Utiliser {{it.name}}"><i class="fas fa-burst"></i></a>{{/if}}</span>
         </li>

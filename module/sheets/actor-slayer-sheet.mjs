@@ -25,7 +25,8 @@ import {
   TRAINER_BACKGROUND_QUESTIONS,
 } from "../config/rule-data.mjs";
 import { useTechnique } from "../chat/use-technique.mjs";
-import { getActiveBreaths } from "../rules/breath-effects.mjs";
+import { updateCombatBar } from "./combat-bar.mjs";
+import { getActiveBreaths, formEnduranceCost } from "../rules/breath-effects.mjs";
 import { sourceTrait, useExtrasensoryAbility } from "../rules/character-capabilities.mjs";
 import { awardSecondaryBreathForm } from "../rules/mission-progression.mjs";
 import { openCustomBreathBuilder } from "../rules/custom-breath-builder.mjs";
@@ -689,6 +690,7 @@ export class BLSlayerSheet extends foundry.appv1.sheets.ActorSheet {
           !!automation?.summonFormula ||
           !!automation?.afflictionCondition ||
           Number(automation?.delayedDamageRounds || 0) > 0;
+        const costE = formEnduranceCost(item, activeBreaths);
         const hasDamage = !!String(item.system?.damage || "").trim();
         return {
           id: item.id,
@@ -701,7 +703,7 @@ export class BLSlayerSheet extends foundry.appv1.sheets.ActorSheet {
           },
           blMissingBreath: requiresBreath && !hasRequiredBreath,
           blCost: [
-            Number(item.system?.costE) ? `${item.system.costE} E` : "",
+            costE ? `${costE} E` : "",
             Number(item.system?.costRp) ? `${item.system.costRp} RP` : "",
             Number(item.system?.costBdp) ? `${item.system.costBdp} BDP` : "",
           ].filter(Boolean).join(" · ") || "—",
@@ -2221,6 +2223,7 @@ export class BLSlayerSheet extends foundry.appv1.sheets.ActorSheet {
     super.activateListeners(html);
     activateSheetNavigation(this, html);
     activateSheetImages(this, html);
+    updateCombatBar(this.actor, html[0]);
     const canEdit = game.user?.isGM || this.actor.isOwner;
     const canRoll =
       canEdit || this.actor.testUserPermission?.(game.user, "OBSERVER") || false;

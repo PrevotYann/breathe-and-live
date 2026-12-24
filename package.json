@@ -9,6 +9,7 @@
     "test:combat:v14": "node tests/v14-four-actor-combat.mjs",
     "test:sheets": "node tests/v14-sheets.mjs",
     "test:oneshot:v14": "node tests/v14-oneshot-maps.mjs",
+    "stress:oneshot": "node tests/oneshot-stress.mjs",
     "sim:oneshot": "node tests/oneshot-sim-run.mjs",
     "build": "npm run verify:rules && vite build && node resources/scripts/package-system.mjs",
     "sync:rules": "node resources/scripts/sync-source-catalog.mjs && node resources/scripts/sync-source-weapons.mjs && node resources/scripts/sync-source-abilities.mjs && node resources/scripts/audit-rulebook.mjs --apply && npm run sync:art",

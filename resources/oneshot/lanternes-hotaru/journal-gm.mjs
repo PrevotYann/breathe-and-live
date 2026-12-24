@@ -422,7 +422,12 @@ ${readAloud(`<p>La tête roule sur le plancher brûlé. Le masque de papier se d
 <li>« Vous voulez une lanterne, vous aussi ? Je peux en faire une très belle. »</li>
 <li>(Blessé) « Pourquoi ? Pourquoi personne ne veut rester avec moi ? »</li>
 </ul>
-${box("Régler la difficulté", `<p>Ces valeurs ont été testées par simulation (combats complets joués par le moteur du système, 100 parties par configuration). Avec les cinq prétirés, le pont dure 2 à 3 rounds et l'atelier environ 4 rounds ; les joueurs l'emportent dans tous les cas testés.</p><p><strong>Table de 4 joueurs :</strong> aucun réglage (l'atelier dure 4 à 5 rounds). <strong>Table de 3 joueurs, ou joueurs en difficulté :</strong> donnez-lui un corps « animal » (70 PV au lieu de 90) et retirez-lui 2 PR (6 au lieu de 8) : l'atelier passe d'environ 7 à 5-6 rounds. <strong>Table expérimentée (5 joueurs) :</strong> le Rôdeur qui a fui le pont revient au round 2 (PV et PR pleins) : l'atelier dure alors 5 à 6 rounds et les personnages encaissent nettement plus de coups. Soigner Tomoshibi plus souvent ne change presque rien (2d10 PV face aux formes de Souffle) : préférez ce renfort. Ces réglages sont des choix de MJ, pas des règles du livre.</p>`)}`,
+${box("Régler la difficulté", `<p>Avec les cinq prétirés, comptez 2 à 3 rounds au pont et environ 4 à l’atelier. Vérifiez les PV et les points de réaction du groupe avant le combat final.</p>
+<table><tr><th>Groupe</th><th>Durée à l’atelier</th><th>Conseil au MJ</th></tr>
+<tr><td>3 débutants</td><td>5 à 7 rounds</td><td>Si le pont les a épuisés, donnez à Tomoshibi un corps « animal » (70 PV au lieu de 90) et 6 PR au lieu de 8.</td></tr>
+<tr><td>4 ou 5 joueurs</td><td>4 à 5 rounds</td><td>Gardez la fiche de Tomoshibi telle quelle.</td></tr>
+<tr><td>5 joueurs aguerris</td><td>Environ 5 rounds</td><td>Au début du deuxième round, faites revenir le Rôdeur qui a fui le pont, avec tous ses PV et PR.</td></tr></table>
+<p>Ces durées arrondies viennent de 20 simulations par composition de groupe, avec les tactiques du guide. Les joueurs peuvent prendre plus de temps, notamment pour sauver les captifs. Les ajustements sont facultatifs.</p>`)}`,
   },
   {
     key: "secours",

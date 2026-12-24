@@ -1,5 +1,12 @@
 # Versions
 
+## 0.11.0 — 24 décembre 2026 — bandeau de combat et aides de jeu
+
+- Tour, actions, déplacement, ressources et raccourcis visibles sur tous les onglets en combat.
+- Corrections de la récupération, des charges, des recharges et des actions conservées.
+- Journaux des Lanternes de Hotaru actualisés après 340 simulations.
+- [Notes de version](resources/rules/release-0.11.0.md)
+
 ## 0.9.0 — 8 novembre 2026 — rencontres du one-shot testées et équilibrées
 
 - **Simulateur de rencontres** (`tests/oneshot-simulator.mjs`, `npm run sim:oneshot`) : le pont et l'atelier des « Lanternes de Hotaru » sont joués de bout en bout par le moteur du système (attaques, formes de Souffle, cartes de réaction, esquives, états, tours de combat), avec des dés tirés et les tactiques du Guide du MJ. Nouveau test `tests/oneshot-encounters.test.mjs`.

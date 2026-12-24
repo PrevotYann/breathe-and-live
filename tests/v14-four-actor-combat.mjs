@@ -7,7 +7,7 @@ const browser = await chromium.launch({ headless: true,
     : process.platform === "win32" ? { channel: "msedge" } : {}),
   args: ["--enable-unsafe-swiftshader"],
 });
-const page = await browser.newPage();
+const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
 const errors = [];
 page.on("pageerror", error => errors.push(error.message));
 let created;
@@ -36,10 +36,21 @@ try {
   const sceneId = await page.evaluate(async () => {
     const scene = await Scene.create({ name: "QA four-actor fights", width: 1800, height: 1200,
       grid: { size: 100, distance: 1.5, units: "m" }, levels: [{ name: "Sol" }] });
-    await scene.activate(); return scene.id;
+    return scene.id;
   });
   created = { sceneId, actorIds: [] };
-  await page.waitForFunction(id => canvas.ready && canvas.scene.id === id, sceneId);
+  // The new-world tutorial can still be drawing its first scene when game.ready fires.
+  if (await page.evaluate(() => game.scenes.has("NUEDEFAULTSCENE0") && !canvas.ready)) {
+    await page.reload();
+    await page.waitForFunction(() => game.ready && game.system.api);
+  }
+  await page.waitForFunction(() => !game.scenes.active || canvas.ready);
+  await page.evaluate(async id => { await game.scenes.get(id).activate(); }, sceneId);
+  await page.waitForFunction(() => canvas.ready);
+  await page.evaluate(async id => {
+    if (canvas.scene?.id !== id) await game.scenes.get(id).view();
+  }, sceneId);
+  await page.waitForFunction(id => canvas.ready && canvas.scene?.id === id, sceneId);
   created.actorIds = await page.evaluate(async () => {
     const choices = [["actors-slayers", "Renjiro - Hashira de la Flamme"], ["actors-slayers", "Aoi Mizunoe - Eau"],
       ["actors-demonists", "Mika - Tireuse demoniste"], ["actors-demons", "Shiori - Demon jouable Patchwork"]];
@@ -68,6 +79,28 @@ try {
   }, created.actorIds);
   created.combatId = fight;
   await page.waitForFunction(id => game.actors.get(id).system.combat.actionEconomy.remainingActions > 0, created.actorIds[0]);
+  const sheetId = await page.evaluate(async id => {
+    const actor = game.actors.get(id);
+    const [first, second] = actor.items.filter(item => item.type === "technique");
+    await actor.setFlag("breathe-and-live", "techniqueCooldowns", { combatId: game.combat.id, [first.id]: 3 });
+    await actor.setFlag("breathe-and-live", "techniqueCharge", { combatId: game.combat.id, itemId: second.id, readyRound: 1 });
+    await actor.sheet._render(true);
+    actor.sheet.setPosition({ left: 10, top: 10, width: 1080, height: 900 });
+    return actor.sheet.id;
+  }, created.actorIds[0]);
+  const bar = page.locator(`[id="${sheetId}"] .bl-turn-bar`);
+  await bar.waitFor({ state: "visible" });
+  assert.match(await bar.innerText(), /votre tour/i);
+  assert.ok(await page.locator(`[id="${sheetId}"] .sheet-badge-row`).isVisible());
+  assert.ok(await bar.locator(".bl-action-basic-attack").isEnabled());
+  await page.locator(`[id="${sheetId}"]`).screenshot({ path: "tmp/combat-hud.png" });
+  const timings = await page.locator(`[id="${sheetId}"] .technique-row .bl-timing`).allTextContents();
+  assert.ok(timings.includes("Recharge · R3") && timings.includes("Prête !"));
+  await page.evaluate(async id => {
+    const actor = game.actors.get(id);
+    await actor.unsetFlag("breathe-and-live", "techniqueCharge");
+    await actor.unsetFlag("breathe-and-live", "techniqueCooldowns");
+  }, created.actorIds[0]);
   const melee = await page.evaluate(async ids => {
     const actor = game.actors.get(ids[0]), target = game.actors.get(ids[3]);
     const before = target.system.resources.hp.value;
@@ -79,6 +112,9 @@ try {
   await resolve(melee.messageId, ".bl-takedmg", created.actorIds[3], melee.expected);
   console.log("PASS: native four-actor fight, melee damage and combat rest restriction");
   await nextTurn();
+  assert.match(await bar.innerText(), /hors tour/i);
+  assert.ok(await bar.locator(".bl-action-basic-attack").isDisabled());
+  await page.evaluate(id => game.actors.get(id).sheet.close(), created.actorIds[0]);
   const breath = await page.evaluate(async ids => {
     const actor = game.actors.get(ids[1]), target = game.actors.get(ids[3]);
     target.getActiveTokens()[0].setTarget(true, { releaseOthers: true });
